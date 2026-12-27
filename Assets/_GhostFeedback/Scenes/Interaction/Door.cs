@@ -1,9 +1,10 @@
+using GhostFeedback.Core;
 using UnityEngine;
 
 namespace GhostFeedback.Interaction
 {
     /// <summary>Put on the hinge object. The door panel is its child.</summary>
-    public class Door : MonoBehaviour, IInteractable
+    public class Door : MonoBehaviour, IInteractable, ILoopResettable
     {
         [SerializeField, Range(30f, 120f)] private float openAngle = 90f;
         [SerializeField, Min(1f)] private float degreesPerSecond = 160f;
@@ -35,6 +36,12 @@ namespace GhostFeedback.Interaction
             float side = Vector3.Dot(closedForward, interactor.position - transform.position);
             float yaw = side < 0f ? -openAngle : openAngle;
             targetRotation = closedRotation * Quaternion.Euler(0f, yaw, 0f);
+        }
+
+        public void ResetForLoop()
+        {
+            isOpen = false;
+            transform.localRotation = targetRotation = closedRotation;
         }
 
         private void Update()
