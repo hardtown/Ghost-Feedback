@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 760b4ad5a2e2edf40b044efffc7d3be8, type: 3}
+  m_Name: Scream
+  m_EditorClassIdentifier: Assembly-CSharp::GhostFeedback.Audio.ScreamData
+  aboveNoiseDb: {x: 30, y: 14}
+  minRms: {x: 0.15, y: 0.03}
+  minPeak: {x: 0.5, y: 0.15}
+  minHighRatio: 0.35
+  maxFlatness: 0.4
+  minDuration: 0.35
+  allowedGap: 0.1
+  cooldown: 1.5
