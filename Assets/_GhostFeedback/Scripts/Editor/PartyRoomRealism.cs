@@ -5,6 +5,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using static GhostFeedback.EditorTools.CafeKit;
 
 namespace GhostFeedback.EditorTools
 {
@@ -18,9 +19,8 @@ namespace GhostFeedback.EditorTools
         private const float West = 27.5f, East = 34f, North = 9f, Ceiling = 3f;
         private const float DoorHalf = 0.555f, DoorTop = 2.15f;
         private const float TableX = 30.75f, TableZ = 5f;
-        private const string Root = "Assets/_GhostFeedback", RoomName = "PartyRoomA_Realistic";
+        private const string RoomName = "PartyRoomA_Realistic";
 
-        private static Transform room;
         private static Mesh chairSeat, chairBack;
 
         [MenuItem("Ghost Feedback/Make Party Room A Realistic")]
@@ -33,7 +33,7 @@ namespace GhostFeedback.EditorTools
             }
 
             var cafe = GameObject.Find("KidsCafeLarge");
-            string textures = FindTextures();
+            string textures = FindFolder("PartyRoomTextures", "Floor_Color");
             if (cafe == null || textures == null)
             {
                 EditorUtility.DisplayDialog("Ghost Feedback",
@@ -48,6 +48,7 @@ namespace GhostFeedback.EditorTools
             var root = new GameObject(RoomName);
             Undo.RegisterCreatedObjectUndo(root, "Realistic Party Room");
             room = root.transform;
+            prefix = "PartyA_";
             room.SetParent(cafe.transform, false);
             chairSeat = chairBack = null;
 
@@ -121,6 +122,9 @@ namespace GhostFeedback.EditorTools
             Run(door + edge, to);
             Box("WallSkin", P(door, (DoorTop + Ceiling) / 2f + 0.05f, 0.11f),
                 S(edge * 2f, Ceiling - DoorTop - 0.1f, 0.05f), 0f, wall);
+            // Door stops hide the ends of the old green pads.
+            foreach (float s in new[] { -1f, 1f })
+                Box("DoorStop", P(door + s * 0.537f, DoorTop / 2f, 0.082f), S(0.03f, DoorTop, 0.085f), 0.004f, trim);
             foreach (float s in new[] { -1f, 1f })
                 Box("DoorFrame", P(door + s * (DoorHalf + 0.05f), DoorTop / 2f, 0.125f),
                     S(0.1f, DoorTop, 0.08f), 0.01f, trim);
@@ -129,7 +133,7 @@ namespace GhostFeedback.EditorTools
 
         // ---- Furniture ----
 
-        private static void Table(string textures, Material metal)
+        internal static void Table(string textures, Material metal, float tableX = TableX)
         {
             Material cloth = Mat("Cloth", textures, "Cloth", new Color(0.9f, 0.87f, 0.82f), 0.5f);
             Material card = Plain("Card", new Color(0.93f, 0.92f, 0.89f), 0f, 0.25f);
@@ -137,11 +141,11 @@ namespace GhostFeedback.EditorTools
             Material cream = Plain("Frosting", new Color(0.95f, 0.88f, 0.8f), 0f, 0.42f);
             Material icing = Plain("Icing", new Color(0.86f, 0.5f, 0.56f), 0f, 0.5f);
 
-            Box("TableTop", new Vector3(TableX, 0.735f, TableZ), new Vector3(1.26f, 0.03f, 4.06f), 0.012f, cloth);
-            Show("TableCloth", Drape(0.63f, 2.03f, 0.3f), new Vector3(TableX, 0.742f, TableZ), cloth, room);
+            Box("TableTop", new Vector3(tableX, 0.735f, TableZ), new Vector3(1.26f, 0.03f, 4.06f), 0.012f, cloth);
+            Show("TableCloth", Drape(0.63f, 2.03f, 0.3f), new Vector3(tableX, 0.742f, TableZ), cloth, room);
             foreach (float x in new[] { -0.5f, 0.5f })
                 foreach (float z in new[] { -1.85f, 1.85f })
-                    Turned("TableLeg", new Vector3(TableX + x, 0f, TableZ + z), metal,
+                    Turned("TableLeg", new Vector3(tableX + x, 0f, TableZ + z), metal,
                         new Vector2(0.03f, 0f), new Vector2(0.022f, 0.03f), new Vector2(0.022f, 0.6f));
 
             const float top = 0.752f;
@@ -150,14 +154,14 @@ namespace GhostFeedback.EditorTools
             for (int i = 0; i < 6; i++)
             {
                 float side = i % 2 == 0 ? -1f : 1f, z = 3.7f + i / 2 * 1.3f;
-                Turned("PaperPlate", new Vector3(TableX + side * 0.42f, top, z), i % 3 == 0 ? pink : card, plate);
-                Turned("PaperCup", new Vector3(TableX + side * 0.3f, top, z + 0.2f), i % 3 == 0 ? card : pink,
+                Turned("PaperPlate", new Vector3(tableX + side * 0.42f, top, z), i % 3 == 0 ? pink : card, plate);
+                Turned("PaperCup", new Vector3(tableX + side * 0.3f, top, z + 0.2f), i % 3 == 0 ? card : pink,
                     new Vector2(0f, 0f), new Vector2(0.026f, 0f), new Vector2(0.037f, 0.088f),
                     new Vector2(0.039f, 0.09f), new Vector2(0.035f, 0.088f), new Vector2(0.025f, 0.01f), new Vector2(0f, 0.01f));
             }
 
             // Two tier cake
-            var cake = new Vector3(TableX, top, TableZ);
+            var cake = new Vector3(tableX, top, TableZ);
             Turned("CakeStand", cake, card, new Vector2(0.1f, 0f), new Vector2(0.03f, 0.02f), new Vector2(0.03f, 0.09f),
                 new Vector2(0.24f, 0.1f), new Vector2(0.245f, 0.108f), new Vector2(0f, 0.112f));
             Turned("CakeLower", cake + Vector3.up * 0.112f, cream, new Vector2(0.2f, 0f), new Vector2(0.2f, 0.11f),
@@ -240,11 +244,12 @@ namespace GhostFeedback.EditorTools
             renderer.enabled = false;
         }
 
-        private static void Chair(Vector3 position, float yaw, Material shell, Material metal)
+        internal static void Chair(Vector3 position, float yaw, Material shell, Material metal)
         {
             var chair = new GameObject("KidsChair").transform;
             chair.SetParent(room, false);
-            if (chairSeat == null)
+            // Rebuilt for each room, so a scene change never leaves a stale mesh behind.
+            if (chairSeat == null || chairBack == null)
             {
                 chairSeat = RoundedBox(new Vector3(0.4f, 0.035f, 0.38f), 0.016f, Vector3.zero);
                 chairBack = RoundedBox(new Vector3(0.38f, 0.24f, 0.028f), 0.013f, Vector3.zero);
@@ -273,34 +278,13 @@ namespace GhostFeedback.EditorTools
                 Vector3 p = door.transform.position;
                 if (p.x < West - 0.1f || p.x > East + 0.1f || p.z < -0.1f || p.z > North + 0.1f) continue;
 
-                Transform old = door.transform.Find("DoorSkin");
-                if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
-                Transform knob = door.transform.Find("Knob");
-                if (knob != null) Hide(knob);
-                var skin = new GameObject("DoorSkin");
-                Undo.RegisterCreatedObjectUndo(skin, "Realistic Party Room");
-                skin.transform.SetParent(door.transform, false);
-
-                void Part(string name, Vector3 centre, Vector3 size, float radius, Material material) =>
-                    Show(name, RoundedBox(size, radius, centre), centre, material, skin.transform);
-
-                Part("Slab", new Vector3(0.55f, 1.07f, 0f), new Vector3(1.095f, 2.145f, 0.076f), 0.006f, paint);
-                Part("KickPlate", new Vector3(0.55f, 0.15f, 0f), new Vector3(1f, 0.24f, 0.084f), 0.003f, metal);
-                Part("Window", new Vector3(0.55f, 1.55f, 0f), new Vector3(0.26f, 0.62f, 0.082f), 0.003f, glass);
-                foreach (float s in new[] { -1f, 1f })
-                {
-                    Part("WindowTrim", new Vector3(0.55f + s * 0.145f, 1.55f, 0f), new Vector3(0.035f, 0.69f, 0.096f), 0.006f, paint);
-                    Part("WindowTrim", new Vector3(0.55f, 1.55f + s * 0.328f, 0f), new Vector3(0.26f, 0.035f, 0.096f), 0.006f, paint);
-                    Part("HandlePlate", new Vector3(0.98f, 1f, s * 0.042f), new Vector3(0.05f, 0.2f, 0.01f), 0.004f, metal);
-                    Part("Handle", new Vector3(0.93f, 1.03f, s * 0.085f), new Vector3(0.13f, 0.02f, 0.02f), 0.009f, metal);
-                    Part("HandleNeck", new Vector3(0.98f, 1.03f, s * 0.065f), new Vector3(0.022f, 0.022f, 0.05f), 0.006f, metal);
-                }
+                SkinDoor(door.transform, paint, glass, metal);
             }
         }
 
         // ---- Decorations ----
 
-        private static void Balloons()
+        internal static void Balloons(float firstX = 28.1f, float step = 0.56f)
         {
             var colors = new[] { new Color(0.78f, 0.16f, 0.2f), new Color(0.9f, 0.66f, 0.16f),
                 new Color(0.2f, 0.45f, 0.72f), new Color(0.9f, 0.88f, 0.84f) };
@@ -316,7 +300,7 @@ namespace GhostFeedback.EditorTools
             for (int i = 0; i < 9; i++)
             {
                 // Resting against the ceiling along the south wall
-                float x = 28.1f + i * 0.56f, z = 0.5f + i * 37 % 10 * 0.05f;
+                float x = firstX + i * step, z = 0.5f + i * 37 % 10 * 0.05f;
                 float y = Ceiling - 0.2f - i * 53 % 7 * 0.02f;
                 var balloon = Turned("Balloon", new Vector3(x, y, z), Plain("Balloon" + i % 4, colors[i % 4], 0f, 0.86f), shape.ToArray());
                 balloon.transform.localRotation = Quaternion.Euler(i * 29 % 13 - 6f, i * 40f, i * 17 % 11 - 5f);
@@ -422,6 +406,7 @@ namespace GhostFeedback.EditorTools
             probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
             probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
             probe.boxProjection = true;
+            probe.blendDistance = 0f; // Full strength right up to the walls
             probe.size = new Vector3(East - West, 3.1f, North);
             probe.resolution = 128;
             probe.importance = 2;
@@ -435,7 +420,7 @@ namespace GhostFeedback.EditorTools
             data.FindProperty("fullIntensity").floatValue = lamp.intensity;
             data.FindProperty("glowColor").colorValue = lamp.color;
             data.FindProperty("glowStrength").floatValue = 2.5f;
-            data.FindProperty("logState").boolValue = true;
+            data.FindProperty("logState").boolValue = false;
             var fills = data.FindProperty("bounceLights");
             fills.arraySize = bounce.Length;
             for (int i = 0; i < bounce.Length; i++) fills.GetArrayElementAtIndex(i).objectReferenceValue = bounce[i];
@@ -491,289 +476,6 @@ namespace GhostFeedback.EditorTools
             var volume = holder.AddComponent<Volume>();
             volume.priority = 10f;
             volume.sharedProfile = profile;
-        }
-
-        // ---- Materials ----
-
-        private static string FindTextures()
-        {
-            foreach (string guid in AssetDatabase.FindAssets("Floor_Color t:Texture2D", new[] { Root }))
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                if (path.Contains("PartyRoomTextures")) return path.Substring(0, path.LastIndexOf('/'));
-            }
-            return null;
-        }
-
-        private static void ImportTextures(string folder)
-        {
-            foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { folder }))
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-                bool normal = path.Contains("_Normal"), mask = path.Contains("_Mask");
-                var type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-                if (importer.textureType == type && importer.sRGBTexture == (!normal && !mask) && importer.anisoLevel == 8) continue;
-
-                importer.textureType = type;
-                importer.sRGBTexture = !normal && !mask;
-                importer.anisoLevel = 8;
-                importer.SaveAndReimport();
-            }
-        }
-
-        private static Material Plain(string name, Color color, float metallic, float smoothness)
-        {
-            string path = $"{Root}/Materials/PartyA_{name}.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                AssetDatabase.CreateAsset(material, path);
-            }
-            material.SetColor("_BaseColor", color);
-            material.SetFloat("_Metallic", metallic);
-            material.SetFloat("_Smoothness", smoothness);
-            EditorUtility.SetDirty(material);
-            return material;
-        }
-
-        // size: how many meters one copy of the texture covers.
-        private static Material Mat(string name, string folder, string texture, Color tint, float size, float smoothness = 1f)
-        {
-            Texture2D Load(string map) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{folder}/{texture}_{map}.png");
-            Material material = Plain(name, tint, 0f, smoothness);
-            material.SetTexture("_BaseMap", Load("Color"));
-            material.SetTextureScale("_BaseMap", Vector2.one / size);
-            material.SetTexture("_BumpMap", Load("Normal"));
-            material.EnableKeyword("_NORMALMAP");
-            material.SetTexture("_MetallicGlossMap", Load("Mask"));
-            material.EnableKeyword("_METALLICSPECGLOSSMAP");
-            material.SetTexture("_OcclusionMap", Load("Mask"));
-            material.EnableKeyword("_OCCLUSIONMAP");
-            return material;
-        }
-
-        // ---- Meshes, with UVs in meters ----
-
-        private static GameObject Show(string name, Mesh mesh, Vector3 position, Material material, Transform parent)
-        {
-            var item = new GameObject(name);
-            item.transform.SetParent(parent, false);
-            item.transform.localPosition = position;
-            item.AddComponent<MeshFilter>().sharedMesh = mesh;
-            item.AddComponent<MeshRenderer>().sharedMaterial = material;
-            return item;
-        }
-
-        private static GameObject Box(string name, Vector3 position, Vector3 size, float radius, Material material) =>
-            Show(name, RoundedBox(size, radius, position), position, material, room);
-
-        private static GameObject Turned(string name, Vector3 position, Material material, params Vector2[] profile) =>
-            Turned(name, position, material, room, profile);
-
-        private static GameObject Turned(string name, Vector3 position, Material material, Transform parent,
-            params Vector2[] profile) => Show(name, Lathe(profile), position, material, parent);
-
-        // uvOrigin keeps the texture continuous across neighbouring pieces.
-        private static Mesh RoundedBox(Vector3 size, float radius, Vector3 uvOrigin)
-        {
-            const int bevel = 3;
-            Vector3 half = size / 2f, core = half - Vector3.one * radius;
-            var vertices = new List<Vector3>();
-            var normals = new List<Vector3>();
-            var uvs = new List<Vector2>();
-            var triangles = new List<int>();
-
-            List<float> Steps(float h)
-            {
-                var steps = new List<float>();
-                if (radius <= 0f) return new List<float> { -h, h };
-                for (int i = 0; i <= bevel; i++) steps.Add(-h + radius * i / bevel);
-                for (int i = bevel; i >= 0; i--) steps.Add(h - radius * i / bevel);
-                return steps;
-            }
-
-            for (int axis = 0; axis < 3; axis++)
-            {
-                int ua = axis == 0 ? 2 : 0, va = axis == 1 ? 2 : 1;
-                List<float> us = Steps(half[ua]), vs = Steps(half[va]);
-                foreach (float sign in new[] { -1f, 1f })
-                {
-                    Vector3 face = Vector3.zero, eu = Vector3.zero, ev = Vector3.zero;
-                    face[axis] = sign;
-                    eu[ua] = 1f;
-                    ev[va] = 1f;
-                    bool flip = Vector3.Dot(Vector3.Cross(eu, ev), face) < 0f;
-                    int first = vertices.Count;
-
-                    foreach (float u in us)
-                        foreach (float v in vs)
-                        {
-                            Vector3 point = Vector3.zero;
-                            point[axis] = sign * half[axis];
-                            point[ua] = u;
-                            point[va] = v;
-                            Vector3 normal = face;
-                            if (radius > 0f)
-                            {
-                                var inner = new Vector3(Mathf.Clamp(point.x, -core.x, core.x),
-                                    Mathf.Clamp(point.y, -core.y, core.y), Mathf.Clamp(point.z, -core.z, core.z));
-                                normal = (point - inner).normalized;
-                                point = inner + normal * radius;
-                            }
-                            vertices.Add(point);
-                            normals.Add(normal);
-                            uvs.Add(new Vector2(u + uvOrigin[ua], v + uvOrigin[va]));
-                        }
-
-                    for (int i = 0; i < us.Count - 1; i++)
-                        for (int j = 0; j < vs.Count - 1; j++)
-                        {
-                            int a = first + i * vs.Count + j, b = a + vs.Count, c = b + 1, d = a + 1;
-                            triangles.AddRange(flip ? new[] { a, c, b, a, d, c } : new[] { a, b, c, a, c, d });
-                        }
-                }
-            }
-            return Finish("RoundedBox", vertices, normals, uvs, triangles);
-        }
-
-        // Hanging cloth around a table top, with folds that grow toward the hem. Seen from both sides.
-        private static Mesh Drape(float halfX, float halfZ, float drop)
-        {
-            const int rows = 8;
-            const float corner = 0.05f;
-            var points = new List<Vector2>();
-            var outward = new List<Vector2>();
-
-            // Walk around a rounded rectangle.
-            void Edge(Vector2 a, Vector2 b, Vector2 normal)
-            {
-                int count = Mathf.CeilToInt(Vector2.Distance(a, b) / 0.025f);
-                for (int i = 0; i < count; i++) { points.Add(Vector2.Lerp(a, b, (float)i / count)); outward.Add(normal); }
-            }
-            void Corner(Vector2 centre, float startDegrees)
-            {
-                for (int i = 0; i < 8; i++)
-                {
-                    float angle = (startDegrees + i * 90f / 8f) * Mathf.Deg2Rad;
-                    var normal = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                    points.Add(centre + normal * corner);
-                    outward.Add(normal);
-                }
-            }
-            float ix = halfX - corner, iz = halfZ - corner;
-            Edge(new Vector2(halfX, -iz), new Vector2(halfX, iz), Vector2.right);
-            Corner(new Vector2(ix, iz), 0f);
-            Edge(new Vector2(ix, halfZ), new Vector2(-ix, halfZ), Vector2.up);
-            Corner(new Vector2(-ix, iz), 90f);
-            Edge(new Vector2(-halfX, iz), new Vector2(-halfX, -iz), Vector2.left);
-            Corner(new Vector2(-ix, -iz), 180f);
-            Edge(new Vector2(-ix, -halfZ), new Vector2(ix, -halfZ), Vector2.down);
-            Corner(new Vector2(ix, -iz), 270f);
-
-            int around = points.Count;
-            var vertices = new List<Vector3>();
-            var uvs = new List<Vector2>();
-            float length = 0f;
-            for (int i = 0; i <= around; i++)
-            {
-                int k = i % around;
-                if (i > 0) length += Vector2.Distance(points[k], points[i - 1]);
-                float turn = i * Mathf.PI * 2f / around;
-                float fold = Mathf.Sin(turn * 31f) * 0.6f + Mathf.Sin(turn * 47f + 1.3f) * 0.4f;
-                for (int r = 0; r <= rows; r++)
-                {
-                    float t = (float)r / rows;
-                    Vector2 p = points[k] + outward[k] * (0.004f + t * 0.02f + t * t * fold * 0.02f);
-                    vertices.Add(new Vector3(p.x, -drop * t, p.y));
-                    uvs.Add(new Vector2(length, -drop * t));
-                }
-            }
-
-            var front = new List<int>();
-            for (int i = 0; i < around; i++)
-                for (int r = 0; r < rows; r++)
-                {
-                    int a = i * (rows + 1) + r, b = a + 1, c = a + rows + 1, d = c + 1;
-                    front.AddRange(new[] { a, c, b, b, c, d });
-                }
-            var mesh = new Mesh { name = "Drape" };
-            mesh.SetVertices(vertices);
-            mesh.SetUVs(0, uvs);
-            mesh.SetTriangles(front, 0);
-            mesh.RecalculateNormals();
-
-            // Add the inside as a mirrored copy.
-            var normals = new List<Vector3>(mesh.normals);
-            int total = vertices.Count;
-            for (int i = 0; i < total; i++)
-            {
-                vertices.Add(vertices[i]);
-                uvs.Add(uvs[i]);
-                normals.Add(-normals[i]);
-            }
-            int indices = front.Count;
-            for (int i = 0; i < indices; i += 3)
-                front.AddRange(new[] { front[i] + total, front[i + 2] + total, front[i + 1] + total });
-            return Finish("Drape", vertices, normals, uvs, front);
-        }
-
-        // Spins a (radius, height) outline around Y. The outline runs from bottom to top on the outside.
-        private static Mesh Lathe(Vector2[] profile)
-        {
-            const int sides = 24;
-            var vertices = new List<Vector3>();
-            var normals = new List<Vector3>();
-            var uvs = new List<Vector2>();
-            var triangles = new List<int>();
-
-            Vector2 Normal(int from)
-            {
-                Vector2 step = profile[from + 1] - profile[from];
-                return new Vector2(step.y, -step.x).normalized;
-            }
-
-            for (int i = 0; i < profile.Length - 1; i++)
-            {
-                Vector2 own = Normal(i);
-                int first = vertices.Count;
-                for (int end = 0; end < 2; end++)
-                {
-                    // Smooth gentle bends and keep hard corners crisp.
-                    int other = end == 0 ? i - 1 : i + 1;
-                    Vector2 normal = own;
-                    if (other >= 0 && other < profile.Length - 1 && Vector2.Dot(own, Normal(other)) > 0.6f)
-                        normal = (own + Normal(other)).normalized;
-
-                    Vector2 point = profile[i + end];
-                    for (int s = 0; s <= sides; s++)
-                    {
-                        float angle = s * Mathf.PI * 2f / sides, cos = Mathf.Cos(angle), sin = Mathf.Sin(angle);
-                        vertices.Add(new Vector3(cos * point.x, point.y, sin * point.x));
-                        normals.Add(new Vector3(cos * normal.x, normal.y, sin * normal.x));
-                        uvs.Add(new Vector2((float)s / sides, point.y));
-                    }
-                }
-                for (int s = 0; s < sides; s++)
-                {
-                    int a = first + s, b = a + sides + 1;
-                    triangles.AddRange(new[] { a, b, b + 1, a, b + 1, a + 1 });
-                }
-            }
-            return Finish("Turned", vertices, normals, uvs, triangles);
-        }
-
-        private static Mesh Finish(string name, List<Vector3> vertices, List<Vector3> normals, List<Vector2> uvs, List<int> triangles)
-        {
-            var mesh = new Mesh { name = name };
-            mesh.SetVertices(vertices);
-            mesh.SetNormals(normals);
-            mesh.SetUVs(0, uvs);
-            mesh.SetTriangles(triangles, 0);
-            mesh.RecalculateTangents();
-            mesh.RecalculateBounds();
-            return mesh;
         }
     }
 }

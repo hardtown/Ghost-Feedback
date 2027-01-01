@@ -27,17 +27,19 @@ Windows PC용 1인칭 심리 공포 게임. Unity 6.7 LTS (6000.7.1f1), URP, Inp
 - 이름이 정확히 "Wall"인 BoxCollider: 벽 얼굴 기믹의 대상. "Wall"로 시작하면 추격 귀신이 피하는 벽.
 
 ## 현재 상태 (2027-01-02)
-- 씬은 Assets/Scenes에 있다. 작업 씬은 KidsCafe02, 루트 오브젝트는 KidsCafeLarge (KidsCafeLargeBuilder로 생성, Rebuild하면 수동 배치가 초기화됨).
-- 디스크의 KidsCafe02에는 아직 KidsCafeLarge가 저장되어 있지 않았다. Play를 끄고 Rebuild 후 저장해야 한다.
-- Play 중에 맵 생성 메뉴를 누르거나 스크립트를 바꾸지 않는다. 결과가 저장되지 않고 오류가 난다.
-- 컴파일과 실행 오류는 프로젝트의 Logs/Editor.log에서 볼 수 있다.
-- 사실적인 그래픽으로 가기로 했으므로 카툰풍 Kenney 모델(art/ThirdParty, CafeAssetMap)은 보류.
+- 작업 씬: Assets/Scenes/KidsCafe02, 루트 오브젝트 KidsCafeLarge. MCP for Unity로 에디터를 직접 조작할 수 있다.
+- 겉모습은 생성 도구로 만든다. 맵을 Rebuild하면 아래 메뉴를 차례로 다시 눌러야 한다.
+  1. Ghost Feedback > Make Party Room A Realistic (PartyRoomRealism.cs)
+  2. Ghost Feedback > Dress Whole Cafe (항상 마지막): 모든 구역의 겉면, 조명, 물건, 봉제 인형
+     CafeDressing.cs 겉면과 조명 / Lobby 로비, 앞 복도 / Food 카페, 주방, 파티룸 B, 화장실 / Play 볼풀, 놀이 홀, 마을, 미로 / Show 공연장, 오락실, 창고, 통로
+     공용 부품은 CafeKit.cs, CafeShapes.cs
+- 도구를 다시 실행하면 CafeDressing 아래에서 손으로 옮긴 물건은 사라진다. 실행 전에 확인한다.
+- 생성한 모양은 씬이 아니라 Data/KidsCafe02_Meshes.asset에 저장한다 (CafeMeshLibrary.cs). GitHub 100MB 제한 때문이며, 이 파일도 꼭 커밋한다.
+- 거울과 금속 반사를 위해 Quality의 Realtime Reflection Probes를 켜 두었다.
+- 전등은 기존 Lamp를 재사용하고 LampGlow가 발광판과 반사광을 맞춘다. 기존 상자 모형은 보이지 않는 충돌체로 남긴다.
+- 루프 1은 밝고 귀엽게. 어두워지는 것은 피드백이 맡는다.
+- Play 중에는 맵 도구를 쓰지 않는다. Unity 창이 뒤에 있으면 게임 시간이 멈춘다.
+- 사실적인 그래픽으로 가기로 했으므로 카툰풍 Kenney 모델(art/ThirdParty, CafeAssetMap)은 쓰지 않는다.
 
 ## 다음 할 일
-1. KidsCafeLarge가 저장됐는지, Logs/Editor.log에 새 오류가 없는지 확인한다.
-2. 파티룸 A를 사실적으로 완성한다 (본보기 방).
-   - 질감: art/PartyRoomTextures의 Floor(2m), Wall(2m), Vinyl(0.5m), Cloth(0.5m), Ceiling(0.6m), Plastic(0.6m). 괄호는 한 장의 실제 크기.
-   - _Normal은 Normal Map으로, _Mask는 sRGB 해제 (R 금속, G 차폐, A 매끄러움).
-   - 낮은 천장(약 3m), 벽 아래 비닐 쿠션, 모서리 둥근 식탁과 의자, 케이크, 풍선, Reflection Probe.
-   - 식탁은 방 가운데로 옮기고 문 앞 1.5m는 비운다.
-3. 승인받으면 같은 방식을 다른 방에 적용한다.
+모든 구역의 물건과 봉제 인형까지 완료. 사용자가 걸어 보고 주는 의견을 반영한 뒤 UI, 저장, 사운드, 새 유령 기믹, 밸런스, Windows 빌드 순으로 진행한다.
