@@ -57,6 +57,13 @@ namespace GhostFeedback.EditorTools
         [MenuItem("Ghost Feedback/Build Large Kids Cafe")]
         private static void Build()
         {
+            if (EditorApplication.isPlaying)
+            {
+                EditorUtility.DisplayDialog("Ghost Feedback",
+                    "Play 모드에서는 저장되지 않아요. Play를 끄고 다시 눌러 주세요.", "OK");
+                return;
+            }
+
             var player = Object.FindAnyObjectByType<PlayerController>();
             var feedback = Object.FindAnyObjectByType<FeedbackManager>();
             var scares = Object.FindAnyObjectByType<HorrorEventManager>(FindObjectsInactive.Include);
@@ -502,7 +509,7 @@ namespace GhostFeedback.EditorTools
             if (material != null) return material;
             material = new Material(Mat(color));
             material.EnableKeyword("_EMISSION");
-            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
             material.SetColor("_EmissionColor", color * 2);
             AssetDatabase.CreateAsset(material, path);
             return material;

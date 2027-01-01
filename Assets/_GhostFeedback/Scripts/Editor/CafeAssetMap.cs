@@ -38,6 +38,13 @@ namespace GhostFeedback.EditorTools
         [MenuItem("Ghost Feedback/Apply Design Assets")]
         private static void Apply()
         {
+            if (EditorApplication.isPlaying)
+            {
+                EditorUtility.DisplayDialog("Ghost Feedback",
+                    "Play 모드에서는 저장되지 않아요. Play를 끄고 다시 눌러 주세요.", "OK");
+                return;
+            }
+
             var cafe = GameObject.Find("KidsCafeLarge");
             if (cafe == null || !AssetDatabase.IsValidFolder(ModelFolder))
             {

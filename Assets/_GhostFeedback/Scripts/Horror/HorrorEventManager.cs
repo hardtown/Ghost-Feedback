@@ -55,6 +55,9 @@ namespace GhostFeedback.Horror
 
         private void Update()
         {
+            // A script reload during Play clears the event list, so build it again.
+            if (events == null) Start();
+
             if (game.State != GameState.Exploring)
             {
                 current?.Stop();
