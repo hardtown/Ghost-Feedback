@@ -107,6 +107,9 @@ namespace GhostFeedback.Ghosts
 
         private float FlatDistance(Vector3 from)
         {
+            // The hand sits 1.1 above its floor. Ignore players on other floors.
+            if (Mathf.Abs(target.position.y - (from.y - 1.1f)) > 1.5f) return float.MaxValue;
+
             Vector3 offset = target.position - from;
             offset.y = 0f;
             return offset.magnitude;
